@@ -1,36 +1,49 @@
-# This is a basic workflow to help you get started with Actions
-
 name: CI
 
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
   push:
-    branches: [ "main" ]
+    branches: ["main", "feature/**"]
   pull_request:
-    branches: [ "main" ]
-
-  # Allows you to run this workflow manually from the Actions tab
+    branches: ["main"]
   workflow_dispatch:
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
-  build:
-    # The type of runner that the job will run on
+  validate:
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4
-
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
-
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check Python syntax
+        run: python -m compileall -q app
+      - name: Check Studio Hub pages and navigation
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+          python - <<'PY'
+          from pathlib import Path
+
+          frontend = Path("frontend")
+          required = ["index.html", "video.html", "architecture.html"]
+          missing = [name for name in required if not (frontend / name).is_file()]
+          if missing:
+              raise SystemExit(f"Missing frontend pages: {missing}")
+
+          hub = (frontend / "index.html").read_text(encoding="utf-8")
+          video = (frontend / "video.html").read_text(encoding="utf-8")
+          architecture = (frontend / "architecture.html").read_text(encoding="utf-8")
+
+          for target in ("/static/video.html", "/static/architecture.html"):
+              if target not in hub:
+                  raise SystemExit(f"Studio Hub is missing link: {target}")
+
+          if "/analyze" not in video or "/result/" not in video:
+              raise SystemExit("Video Studio appears to be missing its analyzer API calls.")
+
+          if 'href="/" ' not in video and 'href="/"' not in video:
+              raise SystemExit("Video Studio is missing its return-to-hub navigation.")
+
+          if "Revit" not in architecture or "ComfyUI" not in architecture:
+              raise SystemExit("Architecture Studio pipeline overview is incomplete.")
+
+          print("Studio Hub pages and navigation checks passed.")
+          PY
