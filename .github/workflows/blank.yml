@@ -49,6 +49,10 @@ jobs:
 
           if "Revit" not in architecture or "ComfyUI" not in architecture:
               raise SystemExit("Architecture Studio overview is incomplete.")
+          if "http://127.0.0.1:8765" not in architecture:
+              raise SystemExit("Architecture Studio page is missing the local companion link.")
+          if not Path("start_architecture_studio.bat").is_file():
+              raise SystemExit("Windows local companion launcher is missing.")
 
           for required_text in ("/api/health", "/api/projects", "Prepare Blender scene", "Run Blender build"):
               if required_text not in companion:
