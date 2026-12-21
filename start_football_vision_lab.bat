@@ -22,6 +22,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-start "" "http://127.0.0.1:8766/football-lab.html"
+start "" /b powershell -NoProfile -Command "Start-Sleep -Seconds 3; Start-Process 'http://127.0.0.1:8766/football-lab.html'"
 ".venv-football-vision\Scripts\python.exe" -m uvicorn football_vision.lab_server:app --host 127.0.0.1 --port 8766
 pause
