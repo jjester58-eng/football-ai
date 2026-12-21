@@ -35,6 +35,13 @@ IMAGE_SUFFIXES={".jpg",".jpeg",".png",".bmp",".webp"}
 
 def safe_video(video_id:str)->Path:
     record=jobs.get(video_id)
+    if not record:
+        # Recover a local session after the companion is restarted.
+        matches=list(VIDEOS.glob(video_id+".*"))
+        if matches and matches[0].suffix.lower() in ALLOWED_VIDEO:
+            recovered=matches[0].resolve()
+            jobs[video_id]={"path":str(recovered),"filename":recovered.name,"size_bytes":recovered.stat().st_size,"camera_view":"unknown","uploaded_at":""}
+            record=jobs[video_id]
     if not record: raise HTTPException(404,"Video session not found. Upload the clip again.")
     path=Path(record["path"]).resolve()
     if path.parent!=VIDEOS.resolve() or not path.is_file(): raise HTTPException(404,"Video file is no longer available.")
