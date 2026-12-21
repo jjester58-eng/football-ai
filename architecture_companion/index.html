@@ -14,7 +14,7 @@
 <section class="hero"><div class="eyebrow">Local workstation · Milestone 01</div><h1>Bring the model into the studio.</h1><p>Create a project, import a Revit export, and prepare a Blender scene. Your model files stay on this computer; this companion does not upload them to a cloud service.</p></section>
 <div class="grid">
 <section class="panel"><h2>New project</h2><p class="muted">Start a separate workspace for each building or design version.</p><label for="project-name">Project name</label><input id="project-name" type="text" maxlength="80" placeholder="e.g. Arlington Office Complex"><button id="create-btn">Create project</button><div id="create-message" class="notice" hidden></div></section>
-<section class="panel"><h2>Import guidance</h2><p class="muted">Export from Revit or your model conversion workflow as one of these formats:</p><ul class="muted"><li><strong>GLB</strong> — preferred when you need one file with embedded materials/textures.</li><li><strong>FBX</strong> — supported; enable media embedding in the exporter when available.</li></ul><p class="muted">The first version preserves the imported geometry and adds a neutral camera and lighting setup. It does not apply AI edits.</p></section>
+<section class="panel"><h2>Import guidance</h2><p class="muted">First, connect the Blender application on this PC. Paste the full path to <code>blender.exe</code> below, then save it.</p><label for="blender-path">Blender application path</label><input id="blender-path" type="text" placeholder="C:\\Program Files\\Blender Foundation\\Blender 4.5\\blender.exe"><button id="save-blender-btn" class="secondary">Save Blender location</button><div id="blender-message" class="notice" hidden></div><p class="muted">Then export from Revit or your model conversion workflow as one of these formats:</p><ul class="muted"><li><strong>GLB</strong> — preferred when you need one file with embedded materials/textures.</li><li><strong>FBX</strong> — supported; enable media embedding in the exporter when available.</li></ul><p class="muted">The first version preserves the imported geometry and adds a neutral camera and lighting setup. It does not apply AI edits.</p></section>
 <section class="panel full"><h2>Your projects</h2><p class="muted">Projects are stored locally in your user folder under <code>ArchitectureStudio</code>.</p><div id="projects"><p class="muted">Loading projects…</p></div></section>
 <section class="panel full"><h2>What this first version does</h2><p class="muted">Project organization → local model import → generated Blender preparation script → optional Blender background build → saved <code>.blend</code> scene and PNG preview. ComfyUI enhancement, Revit automation, and Geometry Guardian are later modules.</p></section>
 </div>
@@ -25,6 +25,7 @@ const $=id=>document.getElementById(id);
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const response=await fetch(path,options);const data=await response.json().catch(()=>({detail:"Unexpected response from local companion."}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
 function message(id,text){const node=$(id);node.hidden=false;node.textContent=text;}
+async function saveBlenderPath(){try{const path=$("blender-path").value.trim();if(!path)throw new Error("Enter the full path to blender.exe.");const result=await api("/api/settings/blender",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path})});message("blender-message",result.message+"\\n"+result.blender_path);await refresh();}catch(e){message("blender-message",e.message);}}
 async function refresh(){
  const result=await Promise.all([api("/api/health"),api("/api/projects")]);
  const health=result[0],projects=result[1];
@@ -56,6 +57,7 @@ async function build(id){
 function showPreview(id){const img=$("preview-"+id);img.src="/api/projects/"+id+"/preview?time="+Date.now();img.style.display="block";}
 function downloadFile(id,name){window.location.href="/api/projects/"+id+"/download/"+encodeURIComponent(name);}
 $("create-btn").addEventListener("click",createProject);
+$("save-blender-btn").addEventListener("click",saveBlenderPath);
 $("project-name").addEventListener("keydown",e=>{if(e.key==="Enter")createProject();});
 refresh().catch(e=>{$("service-status").textContent="Local service error";$("projects").textContent=e.message;});
 </script></body></html>
