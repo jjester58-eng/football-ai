@@ -31,5 +31,5 @@ Initial classes: player, official, football. Label every visible player regardle
 - This is a local workflow, not a hosted training service. Vercel does not train YOLO.
 - Frame extraction is not annotation. The system does not create labels automatically.
 - No model is trained until labeled footage is added and training is started.
-- The first version does not yet include an annotation editor, tracking review, field calibration, or effort grading.
+- Tracking review, field calibration, and effort grading are not included yet. The built-in annotation editor is an initial manual labeling tool; it does not auto-detect or auto-label players.
 - Uploaded video and extracted frames remain on the PC in the workspace folder. They are not committed to Git.
