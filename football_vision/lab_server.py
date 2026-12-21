@@ -56,7 +56,7 @@ async def health():
     return {"status":"online","service":"Football Vision Lab","workspace":str(WORKSPACE),"dataset":str(DATASET),"python":sys.version.split()[0]}
 
 @app.post("/api/videos")
-async def upload_video(file:UploadFile=File(...)):
+async def upload_video(file:UploadFile=File(...),camera_view:str=Form("overhead_drone")):
     ext=Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_VIDEO: raise HTTPException(400,"Use an MP4, MOV, AVI, or MKV video.")
     video_id=uuid.uuid4().hex; target=VIDEOS/f"{video_id}{ext}"; size=0
@@ -69,8 +69,8 @@ async def upload_video(file:UploadFile=File(...)):
     finally: await file.close()
     if size==0:
         target.unlink(missing_ok=True); raise HTTPException(400,"The uploaded video was empty.")
-    jobs[video_id]={"path":str(target),"filename":Path(file.filename or target.name).name,"size_bytes":size,"uploaded_at":datetime.now(timezone.utc).isoformat()}
-    return {"video_id":video_id,"filename":jobs[video_id]["filename"],"size_bytes":size,"message":"Video saved on this PC. It has not been analyzed or uploaded to a cloud server."}
+    jobs[video_id]={"path":str(target),"filename":Path(file.filename or target.name).name,"size_bytes":size,"camera_view":camera_view,"uploaded_at":datetime.now(timezone.utc).isoformat()}
+    return {"video_id":video_id,"filename":jobs[video_id]["filename"],"size_bytes":size,"camera_view":camera_view,"message":"Video saved on this PC. It has not been analyzed or uploaded to a cloud server."}
 
 @app.post("/api/extract/{video_id}")
 async def extract(video_id:str,every_seconds:float=Form(1.0),max_frames:int=Form(300)):
@@ -114,7 +114,7 @@ async def dataset_status():
     return {"dataset_path":str(DATASET),"counts":dataset_counts(),"classes":["player","official","football"]}
 
 @app.post("/api/train")
-async def start_training(model:str=Form("yolov8m.pt"),epochs:int=Form(100),imgsz:int=Form(1280),batch:int=Form(-1),device:str=Form("0")):
+async def start_training(model:str=Form("yolov8s.pt"),epochs:int=Form(50),imgsz:int=Form(800),batch:int=Form(-1),device:str=Form("cpu")):
     global training_process,training_job
     if not 1<=epochs<=500 or imgsz not in (640,800,960,1024,1280,1536): raise HTTPException(400,"Use 1–500 epochs and a supported image size.")
     if batch not in (-1,1,2,4,8,16): raise HTTPException(400,"Batch must be -1, 1, 2, 4, 8, or 16.")
