@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -24,7 +25,10 @@ def main() -> None:
     config = yaml.safe_load(args.data.read_text(encoding="utf-8"))
     root = Path(config.get("path", args.data.parent))
     if not root.is_absolute():
-        root = args.data.parent / root
+        root = args.data.resolve().parent / root
+    root = root.resolve()
+    if args.split not in config:
+        raise ValueError(f"Dataset YAML does not define the requested '{args.split}' split.")
     split_path = root / config[args.split]
     image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
     split_images = [p for p in split_path.iterdir() if p.is_file() and p.suffix.lower() in image_suffixes] if split_path.is_dir() else []
@@ -32,13 +36,18 @@ def main() -> None:
         raise RuntimeError(f"No {args.split} images found in {split_path}")
 
     model = YOLO(str(args.weights))
-    metrics = model.val(
-        data=str(args.data),
-        imgsz=args.imgsz,
-        device=args.device,
-        split=args.split,
-        plots=True,
-    )
+    # Pass an absolute dataset root to avoid machine-specific Ultralytics paths.
+    config["path"] = str(root)
+    with tempfile.TemporaryDirectory(prefix="football-vision-data-") as temp_dir:
+        runtime_yaml = Path(temp_dir) / "dataset.yaml"
+        runtime_yaml.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        metrics = model.val(
+            data=str(runtime_yaml),
+            imgsz=args.imgsz,
+            device=args.device,
+            split=args.split,
+            plots=True,
+        )
     print(f"mAP50: {metrics.box.map50:.4f}")
     print(f"mAP50-95: {metrics.box.map:.4f}")
     print("Review per-class metrics and the generated confusion matrix/PR curves.")
