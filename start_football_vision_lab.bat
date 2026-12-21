@@ -16,7 +16,7 @@ if not exist ".venv-football-vision\Scripts\python.exe" (
   )
 )
 ".venv-football-vision\Scripts\python.exe" -m pip install --upgrade pip
-".venv-football-vision\Scripts\python.exe" -m pip install -r requirements.txt pyyaml
+".venv-football-vision\Scripts\python.exe" -m pip install -r requirements-football-vision.txt
 if errorlevel 1 (
   echo Dependency installation failed. Read the error above.
   pause
