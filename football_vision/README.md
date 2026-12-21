@@ -12,7 +12,7 @@ This is an isolated development area for the next-generation football vision pip
 
 ## Initial detection classes
 
-The first custom dataset uses four classes:
+The first custom dataset uses three classes:
 
 | ID | Class | Labeling guidance |
 |---:|---|---|
