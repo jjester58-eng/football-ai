@@ -48,7 +48,7 @@ def dataset_counts()->dict[str,Any]:
         labels=[p for p in labels_dir.glob("*.txt") if p.is_file()]
         image_stems={p.stem for p in images}; label_stems={p.stem for p in labels}
         counts[split]={"images":len(images),"labels":len(labels),"missing_labels":len(image_stems-label_stems),"orphan_labels":len(label_stems-image_stems)}
-    counts["ready"]=counts["train"]["images"]>0 and counts["val"]["images"]>0 and counts["train"]["missing_labels"]==0 and counts["val"]["missing_labels"]==0
+    counts["ready"]=counts["train"]["images"]>0 and counts["val"]["images"]>0 and counts["train"]["missing_labels"]==0 and counts["val"]["missing_labels"]==0 and counts["train"]["orphan_labels"]==0 and counts["val"]["orphan_labels"]==0
     return counts
 
 @app.get("/api/health")
