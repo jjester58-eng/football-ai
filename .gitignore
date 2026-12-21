@@ -6,3 +6,7 @@ __pycache__/
 .venv-architecture/
 .env
 ArchitectureStudio/
+.venv-football-vision/
+football_vision/workspace/
+football_vision/runs/
+runs/
