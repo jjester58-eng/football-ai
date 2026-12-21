@@ -26,7 +26,9 @@ def main() -> None:
     if not root.is_absolute():
         root = args.data.parent / root
     split_path = root / config[args.split]
-    if not split_path.is_dir() or not any(split_path.iterdir()):
+    image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    split_images = [p for p in split_path.iterdir() if p.is_file() and p.suffix.lower() in image_suffixes] if split_path.is_dir() else []
+    if not split_images:
         raise RuntimeError(f"No {args.split} images found in {split_path}")
 
     model = YOLO(str(args.weights))
