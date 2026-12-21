@@ -4,6 +4,23 @@
 
 ---
 
+## Studio Hub
+
+The app now opens to a central Studio Hub with two separate workspaces:
+
+- **Video Studio** — the existing football defensive effort analyzer.
+- **Architecture Studio** — the Revit-export-to-Blender workflow, with a local companion for handling model files on the workstation.
+
+### Architecture Studio local companion (Windows)
+
+1. Install Python 3.11 and Blender.
+2. Double-click `start_architecture_studio.bat` from this repository.
+3. Open [http://127.0.0.1:8765](http://127.0.0.1:8765) if it does not open automatically.
+4. Create a project and upload an FBX or GLB export.
+5. Prepare the Blender scene, then run the Blender build.
+
+Architectural models are stored locally in the user's `ArchitectureStudio` folder. The companion binds to loopback only and does not upload source models to a cloud service. See [the companion README](architecture_companion/README.md) for export guidance and details.
+
 ## How It Works
 
 ```
@@ -29,7 +46,7 @@ docker build -t football-ai .
 docker run -p 8000:8000 football-ai
 ```
 
-Open **http://localhost:8000** — drag in a `.mp4` clip and click **Analyze Play**.
+Open **http://localhost:8000** and choose **Video Studio** to analyze a `.mp4` clip.
 
 ---
 

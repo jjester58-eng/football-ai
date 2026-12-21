@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture Studio · Local</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2c;--line:#283650;--muted:#9aa9c0;--text:#edf3ff;--mint:#72dfc0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#183c3a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 Inter,Segoe UI,system-ui,sans-serif}.shell{max-width:1050px;margin:auto;padding:25px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px;gap:12px}.brand{font-weight:800;letter-spacing:.06em}.brand span{color:var(--mint)}.status{font-size:12px;color:var(--muted)}.hero{padding:52px 0 28px}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}.hero h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.04em;margin:12px 0}.hero p{color:var(--muted);max-width:690px;font-size:17px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:linear-gradient(145deg,#17243a,#111a2a);border:1px solid var(--line);border-radius:18px;padding:22px}.panel h2{font-size:19px;margin:0 0 5px}.muted{color:var(--muted)}label{display:block;color:#c8d5e8;font-size:13px;margin:16px 0 7px}input[type=text],input[type=file]{width:100%;background:#0c1423;border:1px solid #35445e;border-radius:10px;padding:12px;color:var(--text)}button{border:0;border-radius:10px;padding:11px 15px;background:#2e8b78;color:white;font-weight:750;cursor:pointer;margin-top:14px}button.secondary{background:#263954;color:#dbeaff}button:disabled{opacity:.45;cursor:not-allowed}.project{border-top:1px solid var(--line);padding:16px 0}.project:first-child{border-top:0}.project h3{margin:0 0 3px;font-size:16px}.meta{font-size:12px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{font-size:12px;padding:8px 11px}.notice{margin-top:15px;padding:12px 14px;background:#0d1727;border:1px solid var(--line);border-radius:10px;color:#c8d5e8;font-size:13px;white-space:pre-wrap}.preview{max-width:100%;border:1px solid var(--line);border-radius:12px;margin-top:12px;display:none}.full{grid-column:1/-1}.foot{margin-top:24px;border-top:1px solid var(--line);padding-top:16px;color:#71839e;font-size:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main class="shell">
+<header class="top"><div class="brand">STUDIO HUB <span>/ ARCHITECTURE</span></div><div id="service-status" class="status">Connecting to local companion…</div></header>
+<section class="hero"><div class="eyebrow">Local workstation · Milestone 01</div><h1>Bring the model into the studio.</h1><p>Create a project, import a Revit export, and prepare a Blender scene. Your model files stay on this computer; this companion does not upload them to a cloud service.</p></section>
+<div class="grid">
+<section class="panel"><h2>New project</h2><p class="muted">Start a separate workspace for each building or design version.</p><label for="project-name">Project name</label><input id="project-name" type="text" maxlength="80" placeholder="e.g. Arlington Office Complex"><button id="create-btn">Create project</button><div id="create-message" class="notice" hidden></div></section>
+<section class="panel"><h2>Import guidance</h2><p class="muted">Export from Revit or your model conversion workflow as one of these formats:</p><ul class="muted"><li><strong>GLB</strong> — preferred when you need one file with embedded materials/textures.</li><li><strong>FBX</strong> — supported; enable media embedding in the exporter when available.</li></ul><p class="muted">The first version preserves the imported geometry and adds a neutral camera and lighting setup. It does not apply AI edits.</p></section>
+<section class="panel full"><h2>Your projects</h2><p class="muted">Projects are stored locally in your user folder under <code>ArchitectureStudio</code>.</p><div id="projects"><p class="muted">Loading projects…</p></div></section>
+<section class="panel full"><h2>What this first version does</h2><p class="muted">Project organization → local model import → generated Blender preparation script → optional Blender background build → saved <code>.blend</code> scene and PNG preview. ComfyUI enhancement, Revit automation, and Geometry Guardian are later modules.</p></section>
+</div>
+<footer class="foot">Architecture Studio Local Companion · Runs at 127.0.0.1 · Files remain on this PC</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,options={}){const response=await fetch(path,options);const data=await response.json().catch(()=>({detail:"Unexpected response from local companion."}));if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");return data;}
+function message(id,text){const node=$(id);node.hidden=false;node.textContent=text;}
+async function refresh(){
+ const result=await Promise.all([api("/api/health"),api("/api/projects")]);
+ const health=result[0],projects=result[1];
+ $("service-status").textContent=health.blender_available?"Local service ready · Blender detected":"Local service ready · Blender not detected";
+ $("projects").innerHTML=projects.length?projects.map(p=>
+ '<article class="project"><h3>'+escapeHtml(p.name)+'</h3><div class="meta">Created '+new Date(p.created_at).toLocaleString()+' · '+escapeHtml(p.status)+(p.model?' · '+escapeHtml(p.model.filename)+' ('+(p.model.size_bytes/1024/1024).toFixed(1)+' MB)':' · No model yet')+'</div><div class="actions">'+
+ (!p.model?'<label style="margin:8px 0"><input type="file" id="file-'+p.id+'" accept=".fbx,.glb"></label><button class="secondary" onclick="uploadModel(\''+p.id+'\')">Upload model</button>':'')+
+ (p.model?'<button class="secondary" onclick="prepare(\''+p.id+'\')">Prepare Blender scene</button><button onclick="build(\''+p.id+'\')" '+(health.blender_available?'':'disabled')+'>Run Blender build</button>':'')+
+ (p.status==="blender_scene_built"?'<button class="secondary" onclick="showPreview(\''+p.id+'\')">View preview</button><button class="secondary" onclick="downloadFile(\''+p.id+'\',\'architecture_scene.blend\')">Download .blend</button>':'')+
+ '</div><div id="msg-'+p.id+'" class="notice" hidden></div><img id="preview-'+p.id+'" class="preview" alt="Blender preview"></article>'
+ ).join(""):'<p class="muted">No projects yet. Create one above to get started.</p>';
+}
+async function createProject(){
+ try{const name=$("project-name").value.trim();if(!name)throw new Error("Enter a project name.");const p=await api("/api/projects",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name})});$("project-name").value="";message("create-message","Created "+p.name+". Upload an FBX or GLB model below.");await refresh();}
+ catch(e){message("create-message",e.message);}
+}
+async function uploadModel(id){
+ try{const fileInput=$("file-"+id);const file=fileInput&&fileInput.files&&fileInput.files[0];if(!file)throw new Error("Choose an FBX or GLB file first.");const form=new FormData();form.append("file",file);await api("/api/projects/"+id+"/model",{method:"POST",body:form});await refresh();message("msg-"+id,"Uploaded "+file.name+". Next, prepare the Blender scene.");}
+ catch(e){message("msg-"+id,e.message);}
+}
+async function prepare(id){
+ try{const result=await api("/api/projects/"+id+"/prepare",{method:"POST"});await refresh();message("msg-"+id,result.message+"\nScript: "+result.script+(result.blender_available?"\nBlender was detected. You can run the build.":"\nBlender was not detected; install it or set BLENDER_PATH first."));}
+ catch(e){message("msg-"+id,e.message);}
+}
+async function build(id){
+ try{message("msg-"+id,"Blender is running. Large models may take a while…");const result=await api("/api/projects/"+id+"/build",{method:"POST"});await refresh();message("msg-"+id,"Build complete.\nCreated: "+result.outputs.join(", "));}
+ catch(e){message("msg-"+id,e.message);}
+}
+function showPreview(id){const img=$("preview-"+id);img.src="/api/projects/"+id+"/preview?time="+Date.now();img.style.display="block";}
+function downloadFile(id,name){window.location.href="/api/projects/"+id+"/download/"+encodeURIComponent(name);}
+$("create-btn").addEventListener("click",createProject);
+$("project-name").addEventListener("keydown",e=>{if(e.key==="Enter")createProject();});
+refresh().catch(e=>{$("service-status").textContent="Local service error";$("projects").textContent=e.message;});
+</script></body></html>
