@@ -6,3 +6,15 @@ __pycache__/
 .venv-architecture/
 .env
 ArchitectureStudio/
+.venv-football-vision/
+football_vision/workspace/
+football_vision/runs/
+runs/
+football_vision/datasets/football_v1/images/train/*
+!football_vision/datasets/football_v1/images/train/.gitkeep
+football_vision/datasets/football_v1/images/val/*
+!football_vision/datasets/football_v1/images/val/.gitkeep
+football_vision/datasets/football_v1/labels/train/*
+!football_vision/datasets/football_v1/labels/train/.gitkeep
+football_vision/datasets/football_v1/labels/val/*
+!football_vision/datasets/football_v1/labels/val/.gitkeep

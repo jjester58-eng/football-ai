@@ -1,0 +1,10 @@
+# Dataset config for the first football-specific detector.
+# Populate the local football_v1 dataset folders before training.
+path: datasets/football_v1
+train: images/train
+val: images/val
+
+names:
+  0: player
+  1: official
+  2: football
