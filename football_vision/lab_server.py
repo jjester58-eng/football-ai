@@ -8,6 +8,7 @@ from io import BytesIO
 from typing import Any
 import yaml
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -38,6 +39,16 @@ def safe_video(video_id:str)->Path:
     path=Path(record["path"]).resolve()
     if path.parent!=VIDEOS.resolve() or not path.is_file(): raise HTTPException(404,"Video file is no longer available.")
     return path
+
+class BoxAnnotation(BaseModel):
+    class_id: int
+    x_center: float
+    y_center: float
+    width: float
+    height: float
+
+class AnnotationPayload(BaseModel):
+    boxes: list[BoxAnnotation]
 
 def dataset_counts()->dict[str,Any]:
     counts={}
@@ -97,6 +108,43 @@ async def get_frame(video_id:str,filename:str):
     if path.parent!=folder or path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file(): raise HTTPException(404,"Frame not found.")
     return FileResponse(path,media_type="image/jpeg")
 
+
+@app.get("/api/annotations/{video_id}/{filename}")
+async def get_annotations(video_id:str,filename:str):
+    safe_video(video_id)
+    folder=(REVIEW/video_id/"labels").resolve()
+    path=(folder/(Path(filename).stem+".txt")).resolve()
+    if path.parent!=folder:
+        raise HTTPException(400,"Invalid frame name.")
+    if not path.is_file():
+        return {"boxes":[]}
+    boxes=[]
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts=line.split()
+        if len(parts)==5:
+            boxes.append({"class_id":int(parts[0]),"x_center":float(parts[1]),"y_center":float(parts[2]),"width":float(parts[3]),"height":float(parts[4])})
+    return {"boxes":boxes}
+
+@app.post("/api/annotations/{video_id}/{filename}")
+async def save_annotations(video_id:str,filename:str,payload:AnnotationPayload):
+    safe_video(video_id)
+    frame_folder=(REVIEW/video_id).resolve()
+    frame=(frame_folder/filename).resolve()
+    if frame.parent!=frame_folder or frame.suffix.lower() not in IMAGE_SUFFIXES or not frame.is_file():
+        raise HTTPException(404,"Review frame not found.")
+    for box in payload.boxes:
+        if box.class_id not in (0,1,2):
+            raise HTTPException(400,"Class must be 0 (player), 1 (official), or 2 (football).")
+        values=(box.x_center,box.y_center,box.width,box.height)
+        if not all(0<=v<=1 for v in values) or box.width<=0 or box.height<=0 or box.x_center-box.width/2<0 or box.x_center+box.width/2>1 or box.y_center-box.height/2<0 or box.y_center+box.height/2>1:
+            raise HTTPException(400,"Bounding boxes must be normalized to the image and stay within its edges.")
+    label_folder=frame_folder/"labels"
+    label_folder.mkdir(exist_ok=True)
+    target=label_folder/(frame.stem+".txt")
+    lines=[f"{b.class_id} {b.x_center:.6f} {b.y_center:.6f} {b.width:.6f} {b.height:.6f}" for b in payload.boxes]
+    target.write_text("\n".join(lines)+("\n" if lines else ""),encoding="utf-8")
+    return {"saved":True,"boxes":len(payload.boxes),"filename":target.name}
+
 @app.get("/api/export-frames/{video_id}")
 async def export_frames(video_id:str):
     safe_video(video_id); folder=REVIEW/video_id
@@ -104,8 +152,12 @@ async def export_frames(video_id:str):
     if not frames: raise HTTPException(404,"Extract frames first.")
     buffer=BytesIO()
     with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
-        for frame in frames: archive.write(frame,arcname=frame.name)
-        archive.writestr("ANNOTATION_README.txt","Review frames only; NOT labeled training data. Annotate players as class 0, officials as class 1, and clearly visible footballs as class 2. Export YOLO labels and split by complete session into train and val.\n")
+        for frame in frames:
+            archive.write(frame,arcname=f"images/{frame.name}")
+            label=folder/"labels"/(frame.stem+".txt")
+            if label.is_file(): archive.write(label,arcname=f"labels/{label.name}")
+        archive.writestr("classes.txt","0 player\\n1 official\\n2 football\\n")
+        archive.writestr("ANNOTATION_README.txt","This ZIP contains images and YOLO-format labels for frames annotated in the Lab. Frames without a saved label file are not yet annotated. Review every frame, then split by complete practice/game session into train and val; do not mix adjacent frames from one clip across both splits.\n")
     buffer.seek(0)
     return StreamingResponse(buffer,media_type="application/zip",headers={"Content-Disposition":f'attachment; filename="football-review-{video_id[:8]}.zip"'})
 
