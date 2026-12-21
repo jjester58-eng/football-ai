@@ -46,11 +46,11 @@ async function uploadModel(id){
  catch(e){message("msg-"+id,e.message);}
 }
 async function prepare(id){
- try{const result=await api("/api/projects/"+id+"/prepare",{method:"POST"});message("msg-"+id,result.message+"\nScript: "+result.script+(result.blender_available?"\nBlender was detected. You can run the build.":"\nBlender was not detected; install it or set BLENDER_PATH first."));await refresh();}
+ try{const result=await api("/api/projects/"+id+"/prepare",{method:"POST"});await refresh();message("msg-"+id,result.message+"\nScript: "+result.script+(result.blender_available?"\nBlender was detected. You can run the build.":"\nBlender was not detected; install it or set BLENDER_PATH first."));}
  catch(e){message("msg-"+id,e.message);}
 }
 async function build(id){
- try{message("msg-"+id,"Blender is running. Large models may take a while…");const result=await api("/api/projects/"+id+"/build",{method:"POST"});message("msg-"+id,"Build complete.\nCreated: "+result.outputs.join(", "));await refresh();}
+ try{message("msg-"+id,"Blender is running. Large models may take a while…");const result=await api("/api/projects/"+id+"/build",{method:"POST"});await refresh();message("msg-"+id,"Build complete.\nCreated: "+result.outputs.join(", "));}
  catch(e){message("msg-"+id,e.message);}
 }
 function showPreview(id){const img=$("preview-"+id);img.src="/api/projects/"+id+"/preview?time="+Date.now();img.style.display="block";}
