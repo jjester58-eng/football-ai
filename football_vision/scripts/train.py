@@ -30,10 +30,13 @@ def main() -> None:
         dataset_root = args.data.parent / dataset_root
     train_dir = dataset_root / config["train"]
     val_dir = dataset_root / config["val"]
-    if not train_dir.is_dir() or not any(train_dir.iterdir()):
-        raise RuntimeError(f"Training images are missing. Expected images in: {train_dir}")
-    if not val_dir.is_dir() or not any(val_dir.iterdir()):
-        raise RuntimeError(f"Validation images are missing. Expected images in: {val_dir}")
+    image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    train_images = [p for p in train_dir.iterdir() if p.is_file() and p.suffix.lower() in image_suffixes] if train_dir.is_dir() else []
+    val_images = [p for p in val_dir.iterdir() if p.is_file() and p.suffix.lower() in image_suffixes] if val_dir.is_dir() else []
+    if not train_images:
+        raise RuntimeError(f"Training images are missing. Expected .jpg/.png images in: {train_dir}")
+    if not val_images:
+        raise RuntimeError(f"Validation images are missing. Expected .jpg/.png images in: {val_dir}")
 
     model = YOLO(args.model)
     model.train(
