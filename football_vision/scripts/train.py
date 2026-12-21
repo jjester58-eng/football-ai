@@ -2,10 +2,23 @@
 from __future__ import annotations
 
 import argparse
+import tempfile
 from pathlib import Path
 
 import yaml
 from ultralytics import YOLO
+
+
+def load_dataset_config(data_file: Path) -> tuple[dict, Path]:
+    if not data_file.is_file():
+        raise FileNotFoundError(f"Dataset YAML not found: {data_file}")
+    config = yaml.safe_load(data_file.read_text(encoding="utf-8"))
+    root = Path(config.get("path", data_file.parent))
+    if not root.is_absolute():
+        root = data_file.resolve().parent / root
+    root = root.resolve()
+    config["path"] = str(root)
+    return config, root
 
 
 def main() -> None:
@@ -22,12 +35,10 @@ def main() -> None:
     parser.add_argument("--patience", type=int, default=25)
     args = parser.parse_args()
 
-    if not args.data.is_file():
-        raise FileNotFoundError(f"Dataset YAML not found: {args.data}")
-    config = yaml.safe_load(args.data.read_text(encoding="utf-8"))
-    dataset_root = Path(config.get("path", args.data.parent))
-    if not dataset_root.is_absolute():
-        dataset_root = args.data.parent / dataset_root
+    config, dataset_root = load_dataset_config(args.data)
+    for split in ("train", "val"):
+        if split not in config:
+            raise ValueError(f"Dataset YAML is missing the required '{split}' entry.")
     train_dir = dataset_root / config["train"]
     val_dir = dataset_root / config["val"]
     image_suffixes = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
@@ -39,21 +50,27 @@ def main() -> None:
         raise RuntimeError(f"Validation images are missing. Expected .jpg/.png images in: {val_dir}")
 
     model = YOLO(args.model)
-    model.train(
-        data=str(args.data),
-        epochs=args.epochs,
-        imgsz=args.imgsz,
-        batch=args.batch,
-        device=args.device,
-        workers=args.workers,
-        project=args.project,
-        name=args.name,
-        patience=args.patience,
-        pretrained=True,
-        plots=True,
-        save=True,
-        exist_ok=True,
-    )
+    # Ultralytics resolves relative dataset paths from its configured datasets
+    # directory. Write an ephemeral YAML with an absolute path so this repo's
+    # local dataset is used regardless of the machine's Ultralytics settings.
+    with tempfile.TemporaryDirectory(prefix="football-vision-data-") as temp_dir:
+        runtime_yaml = Path(temp_dir) / "dataset.yaml"
+        runtime_yaml.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        model.train(
+            data=str(runtime_yaml),
+            epochs=args.epochs,
+            imgsz=args.imgsz,
+            batch=args.batch,
+            device=args.device,
+            workers=args.workers,
+            project=args.project,
+            name=args.name,
+            patience=args.patience,
+            pretrained=True,
+            plots=True,
+            save=True,
+            exist_ok=True,
+        )
 
 
 if __name__ == "__main__":
