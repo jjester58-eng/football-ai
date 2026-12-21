@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 APP_DIR = Path(__file__).resolve().parent
@@ -25,6 +25,17 @@ app = FastAPI(
     description="Local-only project organizer and Revit-export to Blender handoff.",
     version="0.1.0",
 )
+
+@app.middleware("http")
+async def local_only(request, call_next):
+    host = request.headers.get("host", "").split(":", 1)[0].strip("[]").lower()
+    if host not in {"127.0.0.1", "localhost"}:
+        return JSONResponse(status_code=403, content={"detail": "This companion only accepts local connections."})
+    origin = request.headers.get("origin")
+    allowed_origins = {"http://127.0.0.1:8765", "http://localhost:8765"}
+    if origin and origin not in allowed_origins:
+        return JSONResponse(status_code=403, content={"detail": "Cross-origin requests are not allowed."})
+    return await call_next(request)
 
 
 class ProjectCreate(BaseModel):
