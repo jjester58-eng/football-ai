@@ -19,9 +19,9 @@ The first custom dataset uses four classes:
 | 0 | player | Every visible player, offense or defense. Do not split by team yet. |
 | 1 | official | Referees and other on-field officials. |
 | 2 | football | The ball only when visually distinguishable. |
-| 3 | field_marker | Optional field reference objects/markings only when a consistent box can be drawn. |
 
-**Important:** Start by labeling players consistently. The football is small and often occluded; do not invent boxes when it cannot be seen. Field geometry is also handled by a separate calibration stage, so field_marker is optional and can be omitted from early experiments if annotation consistency is poor.
+
+**Important:** Start by labeling players consistently. The football is small and often occluded; do not invent boxes when it cannot be seen. Field geometry is handled by a separate calibration stage; do not label yard lines or hash marks as objects in this detector dataset.
 
 Team, position group, formation, and jersey number are not detection classes in this first dataset. They are downstream estimates/coach-confirmed metadata.
 
