@@ -70,9 +70,15 @@ python football_vision/scripts/extract_frames.py path\to\practice.mp4 --output f
 
 This creates images for human review/annotation. It does not create labels or train a model. Review frames and choose representative samples across camera angles, lighting, distances, formations, and motion.
 
-## 2. Annotate
+## 2. Annotate and build the dataset in the Lab
 
-Use a compatible object-detection annotation tool and export YOLO detection labels. Place images and matching labels into train/val folders described above. Keep the validation session separate.
+The local Football Vision Lab includes a bounding-box editor. Select a review frame, draw boxes for visible players (class 0), officials (class 1), and footballs (class 2), then click **Save labels**.
+
+In the **04 / DATASET** panel, choose whether the complete uploaded video session belongs to **Training** or **Validation**, then click **Add saved labels to dataset**. The builder copies only frames that have saved annotation files and their matching YOLO labels into the appropriate local folders. Frames without a saved label file are skipped.
+
+**Important:** Assign all frames from one complete practice/game session to only one split. For a meaningful first dataset, use at least two different sessions: assign one session to Training and a separate session to Validation. Do not put adjacent frames from the same clip in both splits. Refresh the readiness panel after adding sessions; training is enabled only when both splits contain images with matching labels.
+
+The review ZIP is only an export of review frames and labels. It is not the same as adding images to the local training dataset.
 
 ## 3. Train
 
