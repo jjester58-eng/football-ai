@@ -156,7 +156,7 @@ async def export_frames(video_id:str):
             archive.write(frame,arcname=f"images/{frame.name}")
             label=folder/"labels"/(frame.stem+".txt")
             if label.is_file(): archive.write(label,arcname=f"labels/{label.name}")
-        archive.writestr("classes.txt","0 player\\n1 official\\n2 football\\n")
+        archive.writestr("classes.txt","0 player\n1 official\\n2 football\\n")
         archive.writestr("ANNOTATION_README.txt","This ZIP contains images and YOLO-format labels for frames annotated in the Lab. Frames without a saved label file are not yet annotated. Review every frame, then split by complete practice/game session into train and val; do not mix adjacent frames from one clip across both splits.\n")
     buffer.seek(0)
     return StreamingResponse(buffer,media_type="application/zip",headers={"Content-Disposition":f'attachment; filename="football-review-{video_id[:8]}.zip"'})
