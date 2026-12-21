@@ -19,6 +19,7 @@ PROJECTS_DIR = Path(os.environ.get("ARCH_STUDIO_HOME", str(Path.home() / "Archit
 PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED_EXTENSIONS = {".fbx", ".glb"}
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+BLENDER_CONFIG = PROJECTS_DIR / "blender_path.txt"
 
 app = FastAPI(
     title="Architecture Studio Local Companion",
@@ -40,6 +41,10 @@ async def local_only(request, call_next):
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
+
+
+class BlenderPathUpdate(BaseModel):
+    path: str = Field(min_length=1, max_length=1024)
 
 
 def now_iso() -> str:
@@ -70,8 +75,10 @@ def write_manifest(folder: Path, manifest: dict[str, Any]) -> None:
 
 def find_blender() -> str | None:
     configured = os.environ.get("BLENDER_PATH")
-    if configured and Path(configured).is_file():
-        return configured
+    if not configured and BLENDER_CONFIG.is_file():
+        configured = BLENDER_CONFIG.read_text(encoding="utf-8").strip()
+    if configured and Path(configured).expanduser().is_file():
+        return str(Path(configured).expanduser())
     return shutil.which("blender") or shutil.which("blender.exe")
 
 
@@ -200,6 +207,17 @@ async def health() -> dict[str, Any]:
         "supported_formats": sorted(ALLOWED_EXTENSIONS),
         "max_upload_bytes": MAX_UPLOAD_BYTES,
     }
+
+
+@app.post("/api/settings/blender")
+async def set_blender_path(payload: BlenderPathUpdate) -> dict[str, Any]:
+    candidate = Path(payload.path.strip().strip('"')).expanduser()
+    if not candidate.is_absolute() or not candidate.is_file():
+        raise HTTPException(status_code=400, detail="That file was not found. Select the actual blender.exe file, not the Blender folder.")
+    if candidate.name.lower() not in {"blender.exe", "blender"}:
+        raise HTTPException(status_code=400, detail="Select the Blender application file (usually blender.exe).")
+    BLENDER_CONFIG.write_text(str(candidate), encoding="utf-8")
+    return {"blender_available": True, "blender_path": str(candidate), "message": "Blender location saved. Restart is not required."}
 
 
 @app.get("/api/projects")
