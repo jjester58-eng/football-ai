@@ -1,6 +1,6 @@
 """Local-only Football Vision Lab API. Bind to 127.0.0.1; keep footage and training on this PC."""
 from __future__ import annotations
-import asyncio, logging, os, subprocess, sys, uuid, zipfile
+import asyncio, logging, os, shutil, subprocess, sys, uuid, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
@@ -160,6 +160,44 @@ async def export_frames(video_id:str):
         archive.writestr("ANNOTATION_README.txt","This ZIP contains images and YOLO-format labels for frames annotated in the Lab. Frames without a saved label file are not yet annotated. Review every frame, then split by complete practice/game session into train and val; do not mix adjacent frames from one clip across both splits.\n")
     buffer.seek(0)
     return StreamingResponse(buffer,media_type="application/zip",headers={"Content-Disposition":f'attachment; filename="football-review-{video_id[:8]}.zip"'})
+
+@app.post("/api/dataset/add/{video_id}")
+async def add_video_to_dataset(video_id:str,split:str=Form(...)):
+    """Copy only frames with saved annotations from one complete video session into one split."""
+    safe_video(video_id)
+    if split not in ("train","val"):
+        raise HTTPException(400,"Split must be train or val.")
+    source=REVIEW/video_id
+    label_dir=source/"labels"
+    if not label_dir.is_dir():
+        raise HTTPException(400,"No saved annotations found. Label and save frames first.")
+    labels=sorted(label_dir.glob("*.txt"))
+    if not labels:
+        raise HTTPException(400,"No saved annotations found. Label and save frames first.")
+    # A video session must never be divided across train and validation.
+    prefix=video_id+"_"
+    other="val" if split=="train" else "train"
+    for existing in (DATASET/"images"/other).glob(prefix+"*"):
+        if existing.is_file():
+            raise HTTPException(409,f"This video session is already assigned to {other}. Keep every frame from a session in one split.")
+    image_dir=DATASET/"images"/split
+    target_labels=DATASET/"labels"/split
+    image_dir.mkdir(parents=True,exist_ok=True); target_labels.mkdir(parents=True,exist_ok=True)
+    copied=0
+    for label in labels:
+        image=next((source/(label.stem+ext) for ext in IMAGE_SUFFIXES if (source/(label.stem+ext)).is_file()),None)
+        if image is None:
+            continue
+        target_image=image_dir/(prefix+image.name)
+        target_label=target_labels/(prefix+label.name)
+        if target_image.exists() or target_label.exists():
+            continue
+        shutil.copy2(image,target_image)
+        shutil.copy2(label,target_label)
+        copied+=1
+    if copied==0:
+        raise HTTPException(400,"No new annotated frames were found to add.")
+    return {"added":copied,"split":split,"counts":dataset_counts(),"message":f"Added {copied} annotated frames from this complete session to {split}."}
 
 @app.get("/api/dataset")
 async def dataset_status():
